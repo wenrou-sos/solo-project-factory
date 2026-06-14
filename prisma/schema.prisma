@@ -1,0 +1,76 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model AppConfig {
+  id               String   @id @default("default")
+  counterFilePath  String
+  projectRootPath  String
+  githubOwner      String
+  githubVisibility String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Project {
+  id                String        @id @default(cuid())
+  name              String
+  description       String
+  folderName        String        @unique
+  localPath         String        @unique
+  githubRepoUrl     String
+  status            String
+  lastCommitHash    String?
+  lastCommitMessage String?
+  lastCommitUrl     String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  items             ProjectItem[]
+  logs              ActivityLog[]
+}
+
+model ProjectItem {
+  id                String        @id @default(cuid())
+  projectId         String
+  type              String
+  title             String
+  description       String
+  prompt            String
+  validationCommand String?
+  validationOutput  String?
+  status            String
+  commitMessage     String?
+  commitHash        String?
+  commitUrl         String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  project           Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  logs              ActivityLog[]
+
+  @@index([projectId])
+}
+
+model ActivityLog {
+  id            String       @id @default(cuid())
+  projectId     String
+  projectItemId String?
+  level         String
+  message       String
+  output        String?
+  createdAt     DateTime     @default(now())
+  project       Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectItem   ProjectItem? @relation(fields: [projectItemId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([projectItemId])
+}
